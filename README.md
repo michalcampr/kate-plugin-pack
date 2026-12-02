@@ -69,6 +69,21 @@ sudo cmake --install build          # or: cd build && cpack  → .deb in build/
 `CMAKE_INSTALL_PREFIX=/usr` puts the plugin into Qt's plugin directory, where Kate finds it.
 Under any other prefix Kate sees it only with that directory in `QT_PLUGIN_PATH`.
 
+### Upgrade
+
+Install the newer `.deb` the same way; `apt` replaces the old version. Restart Kate.
+
+```bash
+dir=$(mktemp -d)
+gh release download -R michalcampr/kate-prompt-history -p '*.deb' -D "$dir"
+sudo apt install "$dir"/kate-prompt-history_*_amd64.deb
+```
+
+The fresh directory matters: with older packages next to the new one, the glob could pick
+an older version.
+
+Maintainers publish a release with `./release.sh X.Y.Z`.
+
 ## Use
 
 1. *Settings → Configure Kate → Plugins*: enable **Prompt History for Claude Code** and
@@ -91,6 +106,9 @@ Read-only; the plugin writes no files and needs no hooks.
 - Only sessions started in the project root are found (the slug is derived from the
   project path).
 - It does not follow the active terminal tab yet; the JetBrains plugin does.
+- Project paths longer than 200 characters or containing characters outside the BMP (emoji)
+  get a different slug in Claude Code, so their sessions are not found.
+- After switching the colour scheme, highlighted rows keep the old colours until Kate restarts.
 - Tested on Linux with Kate 25.12 and KDE Frameworks 6.24.
 
 ## License

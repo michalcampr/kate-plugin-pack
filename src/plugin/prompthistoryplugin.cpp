@@ -97,24 +97,26 @@ QString PromptHistoryView::projectBaseDir() const
 
 void PromptHistoryView::poll()
 {
-    if (m_watcher.isRunning()) {
+    if (m_refreshing) {
         return;
     }
+    m_tree->setToday(QDate::currentDate());
     const QString base = projectBaseDir();
     if (base.isEmpty()) {
         if (m_store) {
             m_store.reset();
-            m_tree->update({});
+            m_tree->clearSessions();
         }
         updatePlaceholder();
         return;
     }
     if (!m_store || m_store->dir() != TranscriptStore::projectDir(base)) {
         m_store = std::make_shared<TranscriptStore>(TranscriptStore::forProject(base));
-        m_tree->update({});
+        m_tree->clearSessions();
     }
     m_pendingStore = m_store;
     auto store = m_store;
+    m_refreshing = true;
     m_watcher.setFuture(QtConcurrent::run([store]() -> Result {
         return store->refresh();
     }));
@@ -122,6 +124,7 @@ void PromptHistoryView::poll()
 
 void PromptHistoryView::onRefreshed()
 {
+    m_refreshing = false;
     const Result result = m_watcher.result();
     // A result for a project the window has already left.
     if (m_pendingStore != m_store) {

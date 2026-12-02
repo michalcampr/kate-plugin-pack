@@ -17,10 +17,15 @@ QString tooltip(const QString &text)
     return QStringLiteral("<qt>") + text.left(2000).toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>")) + QStringLiteral("</qt>");
 }
 
-QString turnLabel(const Turn &turn)
+QString turnLabel(const Turn &turn, const QDate &today)
 {
-    const QString time = HistoryTree::formatTime(turn.time);
+    const QString time = HistoryTree::formatTime(turn.time, today);
     return time.isEmpty() ? oneLine(turn.prompt) : time + QStringLiteral("  ") + oneLine(turn.prompt);
+}
+
+bool isCommand(const QString &prompt)
+{
+    return prompt.startsWith(QLatin1Char('/')) || prompt.startsWith(QLatin1String("! "));
 }
 
 QTreeWidgetItem *sessionOf(QTreeWidgetItem *item)
@@ -65,6 +70,24 @@ void HistoryTree::update(const QList<Session> &sessions)
     m_loaded = m_loaded || !sessions.isEmpty();
     m_sessions = sessions;
     rerender(false, fresh);
+}
+
+void HistoryTree::clearSessions()
+{
+    m_sessions.clear();
+    m_shownId.clear();
+    m_loaded = false;
+    m_firstRender = true;
+    clear();
+}
+
+void HistoryTree::setToday(const QDate &today)
+{
+    if (today == m_today) {
+        return;
+    }
+    m_today = today;
+    rerender(false);
 }
 
 bool HistoryTree::showAll() const
@@ -185,13 +208,13 @@ void HistoryTree::render(const QList<Session> &sessions, const QSet<QString> &ex
             bold.setBold(true);
             item->setFont(0, bold);
             insertTopLevelItem(index, item);
-            item->setText(0, sessionLabel(session));
+            item->setText(0, sessionLabel(session, m_today));
             syncTurns(item, session);
             if (expand.contains(session.id)) {
                 item->setExpanded(true);
             }
         } else {
-            item->setText(0, sessionLabel(session));
+            item->setText(0, sessionLabel(session, m_today));
             syncTurns(item, session);
         }
     }
@@ -203,6 +226,9 @@ void HistoryTree::render(const QList<Session> &sessions, const QSet<QString> &ex
 
 void HistoryTree::syncTurns(QTreeWidgetItem *sessionItem, const Session &session)
 {
+    while (sessionItem->childCount() > session.turns.size()) {
+        delete sessionItem->takeChild(sessionItem->childCount() - 1);
+    }
     const int known = sessionItem->childCount();
     for (int i = 0; i < session.turns.size(); ++i) {
         const Turn &turn = session.turns.at(i);
@@ -212,15 +238,14 @@ void HistoryTree::syncTurns(QTreeWidgetItem *sessionItem, const Session &session
         } else {
             item = new QTreeWidgetItem();
             item->setData(0, KindRole, TurnRow);
-            if (turn.prompt.startsWith(QLatin1Char('/')) || turn.prompt.startsWith(QLatin1String("! "))) {
-                item->setForeground(0, palette().brush(QPalette::Link));
-            }
             sessionItem->addChild(item);
         }
-        if (item->data(0, ValueRole).toString() != turn.prompt || item->text(0) != turnLabel(turn)) {
+        const QString label = turnLabel(turn, m_today);
+        if (item->data(0, ValueRole).toString() != turn.prompt || item->text(0) != label) {
             item->setData(0, ValueRole, turn.prompt);
-            item->setText(0, turnLabel(turn));
+            item->setText(0, label);
             item->setToolTip(0, tooltip(turn.prompt));
+            item->setForeground(0, isCommand(turn.prompt) ? palette().brush(QPalette::Link) : QBrush());
         }
         syncAnswer(item, turn);
     }
@@ -232,6 +257,7 @@ void HistoryTree::syncTurns(QTreeWidgetItem *sessionItem, const Session &session
 void HistoryTree::syncAnswer(QTreeWidgetItem *turnItem, const Turn &turn)
 {
     if (!turn.answer) {
+        delete turnItem->takeChild(0);
         return;
     }
     const QString text = oneLine(*turn.answer);

@@ -87,6 +87,18 @@ private Q_SLOTS:
         QCOMPARE(prompts(result->first()), (QStringList{QStringLiteral("a"), QStringLiteral("b")}));
     }
 
+    void deletedTranscriptDisappears()
+    {
+        session(QStringLiteral("a"), 2000, "a");
+        session(QStringLiteral("b"), 1000, "b");
+        TranscriptStore store(m_tmp.path());
+        QVERIFY(store.refresh());
+        QVERIFY(QFile::remove(path(QStringLiteral("a"))));
+        const auto result = store.refresh();
+        QVERIFY(result);
+        QCOMPARE(ids(*result), QStringList{QStringLiteral("b")});
+    }
+
     void lineWithNonObjectMessageNeitherStopsReadingNorDuplicatesTurns()
     {
         session(QStringLiteral("s"), 1000, "a");

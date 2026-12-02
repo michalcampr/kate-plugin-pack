@@ -21,6 +21,11 @@ public:
     // Sessions in store order: the most recently active first.
     void update(const QList<Session> &sessions);
 
+    // Forgets everything shown, e.g. when the window switches to another project.
+    void clearSessions();
+    // Today's times show without a date; the plugin calls this on every poll, so they gain one after midnight.
+    void setToday(const QDate &today);
+
     bool showAll() const;
     void setShowAll(bool showAll);
 
@@ -45,4 +50,5 @@ private:
     bool m_showAll = false;
     bool m_loaded = false;
     bool m_firstRender = true;
+    QDate m_today = QDate::currentDate();
 };

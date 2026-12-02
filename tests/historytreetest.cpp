@@ -138,10 +138,63 @@ private Q_SLOTS:
     void promptRowShowsTimeAndFirstLineTooltipKeepsLinesAndEscapes()
     {
         HistoryTree tree;
+        tree.setToday(today);
         tree.update({session(QStringLiteral("s"), {turn(QStringLiteral("look at <b>\nsecond"), nullptr, 7)})});
         QTreeWidgetItem *t = tree.topLevelItem(0)->child(0);
         QCOMPARE(t->text(0), QStringLiteral("14:07  look at <b>"));
         QCOMPARE(t->toolTip(0), QStringLiteral("<qt>look at &lt;b&gt;<br>second</qt>"));
+    }
+
+    void timesGainDateWhenTheDayChanges()
+    {
+        HistoryTree tree;
+        tree.setToday(today);
+        const Session s = session(QStringLiteral("s"), {turn(QStringLiteral("p"), nullptr, 7)});
+        tree.update({s});
+        const QDate tomorrow = today.addDays(1);
+        tree.setToday(tomorrow);
+        const QString time = HistoryTree::formatTime(QDateTime(today, QTime(14, 7)), tomorrow);
+        QCOMPARE(tree.topLevelItem(0)->child(0)->text(0), time + QStringLiteral("  p"));
+        QCOMPARE(tree.topLevelItem(0)->text(0), HistoryTree::sessionLabel(s, tomorrow));
+    }
+
+    void clearedTreeTakesNextSessionsAsInitialLoad()
+    {
+        HistoryTree tree;
+        tree.setShowAll(true);
+        tree.update({session(QStringLiteral("a"), {turn(QStringLiteral("a"), nullptr, 1)})});
+        tree.clearSessions();
+        QCOMPARE(tree.topLevelItemCount(), 0);
+        tree.update({session(QStringLiteral("b"), {turn(QStringLiteral("b"), nullptr, 2)}),
+                     session(QStringLiteral("c"), {turn(QStringLiteral("c"), nullptr, 3)})});
+        QCOMPARE(tree.topLevelItemCount(), 2);
+        QVERIFY(tree.topLevelItem(0)->isExpanded());
+        QVERIFY(!tree.topLevelItem(1)->isExpanded());
+    }
+
+    void shorterSessionDropsRemovedTurnsAndAnswers()
+    {
+        HistoryTree tree;
+        tree.update({session(QStringLiteral("s"), {turn(QStringLiteral("p1"), "a1", 1), turn(QStringLiteral("p2"), "a2", 2)})});
+        tree.update({session(QStringLiteral("s"), {turn(QStringLiteral("p1"), nullptr, 1)})});
+        QTreeWidgetItem *s = tree.topLevelItem(0);
+        QCOMPARE(s->childCount(), 1);
+        QCOMPARE(s->child(0)->childCount(), 0);
+    }
+
+    void commandRowsAreHighlightedUntilReplacedByPlainPrompt()
+    {
+        HistoryTree tree;
+        tree.update({session(QStringLiteral("s"),
+                             {turn(QStringLiteral("/inc"), nullptr, 1), turn(QStringLiteral("! ls"), nullptr, 2), turn(QStringLiteral("plain"), nullptr, 3)})});
+        QTreeWidgetItem *s = tree.topLevelItem(0);
+        const QBrush link = tree.palette().brush(QPalette::Link);
+        QCOMPARE(s->child(0)->foreground(0), link);
+        QCOMPARE(s->child(1)->foreground(0), link);
+        QCOMPARE(s->child(2)->foreground(0), QBrush());
+
+        tree.update({session(QStringLiteral("s"), {turn(QStringLiteral("plain"), nullptr, 1)})});
+        QCOMPARE(s->child(0)->foreground(0), QBrush());
     }
 
     void copyingGivesWholePromptAndResumeCommand()

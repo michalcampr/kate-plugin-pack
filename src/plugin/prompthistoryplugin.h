@@ -55,4 +55,7 @@ private:
     std::shared_ptr<TranscriptStore> m_store;
     std::shared_ptr<TranscriptStore> m_pendingStore;
     QFutureWatcher<Result> m_watcher;
+    // Not m_watcher.isRunning(): it turns false before finished() is delivered, and a new
+    // setFuture() in that gap would drop the result the store has already consumed.
+    bool m_refreshing = false;
 };

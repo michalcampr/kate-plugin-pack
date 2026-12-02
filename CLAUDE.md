@@ -13,20 +13,21 @@ cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
 Needs `cmake ninja-build qt6-base-dev extra-cmake-modules libkf6texteditor-dev
-libkf6coreaddons-dev`. `-DBUILD_PLUGIN=OFF` builds the rest without KF6. Binaries land in
-`build/bin/`, the plugin in `build/bin/kf6/ktexteditor/`.
+libkf6coreaddons-dev`. Binaries land in `build/bin/`, the plugin in `build/bin/kf6/ktexteditor/`.
+`-DBUILD_PLUGIN=OFF` builds the rest without KF6; without ECM's `KDECMakeSettings` the binaries
+then land directly in `build/`.
 
 Try the plugin without installing: `QT_PLUGIN_PATH=$PWD/build/bin kate -n`, then enable it in
 Settings → Plugins. `cmake --install build` puts it under `~/.local/lib/<arch>/plugins/`, which
 Kate finds only with that directory in `QT_PLUGIN_PATH`.
 
-Release `.deb`: bump `VERSION` in `project()`, then a separate build with prefix `/usr`
-(KDEInstallDirs then targets Qt's plugin dir, so Kate needs no `QT_PLUGIN_PATH`):
-
-```bash
-cmake -S . -B build-deb -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build build-deb && ctest --test-dir build-deb && cpack --config build-deb/CPackConfig.cmake -B build-deb/package
-```
+Release: `./release.sh X.Y.Z` (`--dry-run` builds and checks the package, publishes nothing).
+It needs a clean `main` equal to `origin/main` and a version higher than the one in `project()`,
+or `apt` would not upgrade. It bumps `VERSION`, builds with prefix `/usr` into `build-deb/`
+(KDEInstallDirs then targets Qt's plugin dir, so Kate needs no `QT_PLUGIN_PATH`), runs the tests,
+checks the `.deb`, then commits, tags, pushes and creates the GitHub release with the `.deb`.
+Any exit before the commit (failure, Ctrl+C) restores `VERSION`; when push or `gh` fails after
+it, the script prints the commands that finish or undo the release.
 
 The package installs only the plugin; dependencies come from `dpkg-shlibdeps`. It is tied to
 the Qt and KF6 of the build machine: Qt refuses a plugin built against a newer Qt.
