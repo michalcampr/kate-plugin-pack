@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 project(kate-prompt-history
-    VERSION 0.1.0
+    VERSION 0.1.1
     DESCRIPTION "Kate plugin listing your Claude Code prompts with the first line of each answer"
     HOMEPAGE_URL "https://github.com/michalcampr/kate-prompt-history"
     LANGUAGES CXX)
