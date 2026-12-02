@@ -1,0 +1,7 @@
+{
+    "KPlugin": {
+        "Name": "Prompt History for Claude Code",
+        "Description": "Your Claude Code prompts in this project, each with the first line of the answer",
+        "Icon": "view-history"
+    }
+}
