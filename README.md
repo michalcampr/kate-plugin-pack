@@ -74,7 +74,7 @@ Under any other prefix Kate sees it only with that directory in `QT_PLUGIN_PATH`
 Install the newer `.deb` the same way; `apt` replaces the old version. Restart Kate.
 
 ```bash
-dir=$(mktemp -d)
+dir=$(mktemp -d) && chmod 755 "$dir"     # apt reads the file as user _apt
 gh release download -R michalcampr/kate-prompt-history -p '*.deb' -D "$dir"
 sudo apt install "$dir"/kate-prompt-history_*_amd64.deb
 ```
