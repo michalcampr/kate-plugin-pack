@@ -8,6 +8,9 @@ cd "$(dirname "$0")"
 
 die() { echo "release.sh: $*" >&2; exit 1; }
 
+plugins=(gitautorefresh middledragcarets prompthistoryplugin)
+former_packages=(kate-git-autorefresh kate-middle-drag-carets kate-prompt-history)
+
 usage="usage: ./release.sh X.Y.Z [--dry-run]"
 dry_run=false
 case $# in
@@ -53,11 +56,19 @@ cmake --build build-deb
 ctest --test-dir build-deb --output-on-failure
 cpack --config build-deb/CPackConfig.cmake -B build-deb/package
 
-deb=build-deb/package/kate-middle-drag-carets_${version}_amd64.deb
+deb=build-deb/package/kate-plugin-pack_${version}_amd64.deb
 [[ -f $deb ]] || die "package $deb was not built"
 [[ $(dpkg-deb -f "$deb" Version) == "$version" ]] || die "package version does not match $version"
-dpkg-deb -c "$deb" | grep -q 'qt6/plugins/kf6/ktexteditor/middledragcarets.so$' \
-    || die "the plugin is not in Qt's plugin dir inside the package"
+contents=$(dpkg-deb -c "$deb")
+for plugin in "${plugins[@]}"; do
+    grep -q "qt6/plugins/kf6/ktexteditor/$plugin.so$" <<<"$contents" \
+        || die "plugin $plugin is not in Qt's plugin dir inside the package"
+done
+# Without Replaces, dpkg refuses to install over a former package that owns the same files.
+replaces=$(dpkg-deb -f "$deb" Replaces)
+for former in "${former_packages[@]}"; do
+    grep -qw -- "$former" <<<"$replaces" || die "the package does not replace $former"
+done
 
 if $dry_run; then
     restore_version
@@ -67,7 +78,12 @@ fi
 
 previous=$(git describe --tags --abbrev=0 2>/dev/null || true)
 notes=build-deb/release-notes.md
-git log --format='- %s' ${previous:+"$previous"..HEAD} >"$notes"
+if [[ -n $previous ]]; then
+    git log --format='- %s' "$previous"..HEAD >"$notes"
+else
+    # Before the first tag, git log would list the imported history of the former repositories.
+    echo "First release of the pack. It replaces the packages ${former_packages[*]}." >"$notes"
+fi
 [[ -s $notes ]] || echo "Release $version" >"$notes"
 
 git commit -q -am "Release $version"
