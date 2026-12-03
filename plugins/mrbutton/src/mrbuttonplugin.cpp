@@ -9,6 +9,7 @@
 #include <KTextEditor/View>
 
 #include <QAction>
+#include <QDir>
 #include <QBoxLayout>
 #include <QElapsedTimer>
 #include <QEvent>
@@ -64,6 +65,7 @@ public:
                 m_head.addPath(path);
             }
             m_debounce.start();
+            nudgeBranchButton(path);
         });
         mainWindow->window()->installEventFilter(this);
         refresh();
@@ -149,6 +151,15 @@ private:
         }
         if (!head.isEmpty() && !m_head.files().contains(head)) {
             m_head.addPath(head);
+        }
+    }
+
+    // Kate's branch button watches only <checkout>/.git/HEAD, so it misses a checkout in a linked
+    // worktree or submodule; a view change makes it look again.
+    void nudgeBranchButton(const QString &head)
+    {
+        if (QFileInfo(head).dir().dirName() != QLatin1String(".git")) {
+            Q_EMIT m_mainWindow->viewChanged(m_mainWindow->activeView());
         }
     }
 

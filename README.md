@@ -182,6 +182,8 @@ Kate shows the current branch in the status bar. This plugin puts the branch's m
   push there is shown.
 - The number is asked for when you switch documents, when the branch changes, and when the Kate
   window gets focus (at most once a minute per branch), so an MR created in the browser shows up.
+- In a linked git worktree Kate's own branch button misses a branch switch made outside Kate;
+  this plugin makes it look again.
 
 It asks [`gh`](https://cli.github.com) for repositories whose `origin` is on `github.com` and
 [`glab`](https://gitlab.com/gitlab-org/cli) for everything else, self-hosted GitLab included.

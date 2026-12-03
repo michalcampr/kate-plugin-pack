@@ -74,6 +74,10 @@ name silences a plugin instead of crashing Kate. Check these against Kate's `add
 - `vcs_status_refresh` action and the `GitWidget` class name (Git Auto Refresh)
 - `insertWidgetInStatusbar(QWidget*)` slot of the main window (`apps/lib/katemainwindow.h`) and
   the `checkout_branch` action behind the branch button (Merge Request Button)
+- `KateProjectView::checkAndRefreshGit()` still watching only `<checkout>/.git/HEAD`: while it
+  does, the Merge Request Button emits `viewChanged` when `HEAD` outside `.git` changes, so Kate's
+  branch button notices a checkout in a linked worktree. Once Kate watches the right file, drop
+  `nudgeBranchButton()`.
 
 ## Git Auto Refresh (`plugins/gitautorefresh/`)
 
