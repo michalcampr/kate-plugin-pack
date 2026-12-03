@@ -1,0 +1,7 @@
+{
+    "KPlugin": {
+        "Name": "Git Auto Refresh",
+        "Description": "Refreshes the Git panel when files in the working tree change",
+        "Icon": "view-refresh"
+    }
+}
