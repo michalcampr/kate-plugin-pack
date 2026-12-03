@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 project(kate-plugin-pack
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "Kate plugins: Git panel auto refresh, middle-drag carets, Claude Code prompt history, merge request button"
     HOMEPAGE_URL "https://github.com/michalcampr/kate-plugin-pack"
     LANGUAGES CXX)
