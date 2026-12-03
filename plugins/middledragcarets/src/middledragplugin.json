@@ -1,0 +1,7 @@
+{
+    "KPlugin": {
+        "Name": "Middle-Drag Carets",
+        "Description": "Drag with the middle mouse button to put a caret on every line",
+        "Icon": "edit-select-text"
+    }
+}
