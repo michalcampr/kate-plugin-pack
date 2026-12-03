@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 project(kate-plugin-pack
     VERSION 0.2.0
-    DESCRIPTION "Kate plugins: Git panel auto refresh, middle-drag carets, Claude Code prompt history"
+    DESCRIPTION "Kate plugins: Git panel auto refresh, middle-drag carets, Claude Code prompt history, merge request button"
     HOMEPAGE_URL "https://github.com/michalcampr/kate-plugin-pack"
     LANGUAGES CXX)
 
@@ -22,7 +22,7 @@ endif()
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Widgets Concurrent Test)
 if(BUILD_PLUGINS)
-    find_package(KF6 6.0 REQUIRED COMPONENTS TextEditor CoreAddons XmlGui)
+    find_package(KF6 6.0 REQUIRED COMPONENTS TextEditor CoreAddons XmlGui WidgetsAddons)
 endif()
 
 enable_testing()
@@ -31,6 +31,7 @@ if(BUILD_PLUGINS)
     add_subdirectory(plugins/middledragcarets)
 endif()
 add_subdirectory(plugins/prompthistory)
+add_subdirectory(plugins/mrbutton)
 
 # The package must be built with CMAKE_INSTALL_PREFIX=/usr: only then does KDEInstallDirs put
 # the plugins into Qt's own plugin dir, where Kate finds them without QT_PLUGIN_PATH.

@@ -8,6 +8,8 @@
   caret on every line.
 - **[Prompt History for Claude Code](#prompt-history-for-claude-code)**: a tool view with your
   Claude Code prompts and the first line of each answer.
+- **[Merge Request Button](#merge-request-button)**: the merge request of the current branch next
+  to the branch in the status bar, one click to open it.
 
 Each plugin is enabled separately in *Settings → Configure Kate → Plugins* and does nothing until
 then. Kate stores enabled plugins per session, so enable them in every session.
@@ -40,7 +42,7 @@ Requires Kate with KDE Frameworks 6 and Qt 6.6+, Linux. On Debian / Ubuntu:
 
 ```bash
 sudo apt install cmake ninja-build qt6-base-dev extra-cmake-modules \
-    libkf6texteditor-dev libkf6coreaddons-dev libkf6xmlgui-dev
+    libkf6texteditor-dev libkf6coreaddons-dev libkf6xmlgui-dev libkf6widgetsaddons-dev
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build && ctest --test-dir build
 sudo cmake --install build          # or: cd build && cpack  → .deb in build/
@@ -166,6 +168,32 @@ Read-only; the plugin writes no files and needs no hooks.
 - Project paths longer than 200 characters or containing characters outside the BMP (emoji)
   get a different slug in Claude Code, so their sessions are not found.
 - After switching the colour scheme, highlighted rows keep the old colours until Kate restarts.
+
+## Merge Request Button
+
+Kate shows the current branch in the status bar. This plugin puts the branch's merge request
+(GitLab) or pull request (GitHub) right next to it: `!123` or `#123`. Click opens it in the browser.
+
+- An open MR is shown in normal colour, its title in the tooltip.
+- Without an open one, the last merged or closed MR is shown greyed out, with its state in the
+  tooltip: the branch is done.
+- No MR, a detached HEAD or the repository's default branch: no button.
+- MRs from other people's forks are left out; with a fork of your own, the MR of the branch you
+  push there is shown.
+- The number is asked for when you switch documents, when the branch changes, and when the Kate
+  window gets focus (at most once a minute per branch), so an MR created in the browser shows up.
+
+It asks [`gh`](https://cli.github.com) for repositories whose `origin` is on `github.com` and
+[`glab`](https://gitlab.com/gitlab-org/cli) for everything else, self-hosted GitLab included.
+Install and log in to the one you need (`gh auth login`, `glab auth login`); the plugin has no
+settings and stores no tokens. When the tool is missing or fails, the button stays hidden.
+
+Debug output: `QT_LOGGING_RULES="kate.mrbutton.debug=true" kate -b`.
+
+### Limitations
+
+- GitHub Enterprise, Gitea and Bitbucket are not supported.
+- Kate installed as a Flatpak cannot run `gh`/`glab` from the host.
 
 ## Tested on
 

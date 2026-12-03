@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 
 die() { echo "release.sh: $*" >&2; exit 1; }
 
-plugins=(gitautorefresh middledragcarets prompthistoryplugin)
+plugins=(gitautorefresh middledragcarets prompthistoryplugin mrbutton)
 former_packages=(kate-git-autorefresh kate-middle-drag-carets kate-prompt-history)
 
 usage="usage: ./release.sh X.Y.Z [--dry-run]"

@@ -1,0 +1,7 @@
+{
+    "KPlugin": {
+        "Name": "Merge Request Button",
+        "Description": "Shows the merge request of the current branch next to the branch in the status bar",
+        "Icon": "vcs-merge-request"
+    }
+}

@@ -16,11 +16,11 @@ which Kate finds only with that directory in `QT_PLUGIN_PATH`; to try a plugin, 
 dir directly (below).
 
 Needs `cmake ninja-build qt6-base-dev extra-cmake-modules libkf6texteditor-dev
-libkf6coreaddons-dev libkf6xmlgui-dev`. Binaries land in `build/bin/`, the plugins in
+libkf6coreaddons-dev libkf6xmlgui-dev libkf6widgetsaddons-dev`. Binaries land in `build/bin/`, the plugins in
 `build/bin/kf6/ktexteditor/`. ctest also runs ECM's `appstreamtest`.
 
 `-DBUILD_PLUGINS=OFF` builds only what needs no KF6 (`worktreewatcher`, prompt history's core,
-UI and dump tool) with their tests; without ECM's `KDECMakeSettings` each binary then lands in
+UI and dump tool, the merge request button's core and UI) with their tests; without ECM's `KDECMakeSettings` each binary then lands in
 its plugin's build dir, e.g. `build/plugins/prompthistory/prompthistory-dump`.
 
 Write the failing test first. Widget tests run headless (`QT_QPA_PLATFORM=offscreen`, set by
@@ -68,9 +68,12 @@ a rename silently disables the plugin for every user.
 Kate's project plugin has no public header. The plugins reach it only by name, so a renamed
 name silences a plugin instead of crashing Kate. Check these against Kate's `addons/project/`:
 
-- `projectBaseDir` property of the `kateprojectplugin` view (Git Auto Refresh, Prompt History)
+- `projectBaseDir` property of the `kateprojectplugin` view (Git Auto Refresh, Prompt History,
+  Merge Request Button)
 - `projectMapChanged` signal of that view (Git Auto Refresh; Prompt History polls instead)
 - `vcs_status_refresh` action and the `GitWidget` class name (Git Auto Refresh)
+- `insertWidgetInStatusbar(QWidget*)` slot of the main window (`apps/lib/katemainwindow.h`) and
+  the `checkout_branch` action behind the branch button (Merge Request Button)
 
 ## Git Auto Refresh (`plugins/gitautorefresh/`)
 
@@ -139,6 +142,36 @@ Undocumented, can change with any Claude Code release.
 - A line may be valid JSON with unexpected shapes (`"message": null`); one bad line must
   never stop reading the file or duplicate turns. Log once per session, not per line.
 - The project slug is the path with every non-alphanumeric character replaced by `-`.
+
+## Merge Request Button (`plugins/mrbutton/`)
+
+| File | Role |
+|---|---|
+| `src/remote.*` | Remote URL (scp, ssh, https) → host and path; `github.com*` and `ssh.github.com` → `gh`, anything else → `glab`. |
+| `src/mrpick.*` | CLI JSON → one MR: the open one updated last, else the finished one updated last; drops MRs from other people's forks. |
+| `src/mrresolver.*` | Blocking: git (branch, upstream name, default branch, push remote) and `gh`/`glab` for a directory. Run off the GUI thread. |
+| `src/mrbutton.*` | The `QToolButton`: `!123`/`#123`, grey when merged/closed, opens the URL. |
+| `src/mrbuttonplugin.cpp` | Kate glue, one object per window: triggers (view change with 1 s debounce, `HEAD` file, window activation at most once a minute per branch), one `QtConcurrent` request at a time (a trigger during one discards its result and asks again), placement next to the branch button. |
+
+Resolver tests put fake `gh`/`glab` shell scripts on the `PATH` of `ResolverOptions::env`;
+the resolver looks programs up in that `PATH` itself, because `QProcess` would use the plugin
+process's own. That `PATH` holds only the fakes and links to `git`, `cat` and `sleep`, and `HOME`
+is a temp dir, so the developer's real `gh`/`glab` never answer. Git runs with
+`GIT_CONFIG_GLOBAL=/dev/null`.
+
+The queried branch is the upstream's name, unless the upstream is local or is the default branch
+(a branch created from `origin/main` tracks `main`). Without `origin/HEAD`, `main` and `master`
+count as default. Other people's forks are filtered against the remote the branch is pushed to.
+
+The branch button is inserted by the project plugin only when a git project first becomes
+active, possibly after this plugin's button; a `ChildAdded` filter on the widget both buttons are
+inserted into moves this button right of it whenever that happens. Git replaces `HEAD` through a
+rename, which drops a `QFileSystemWatcher` watch: the path is added again on every change.
+
+The style decides which palette role an auto-raise tool button's text uses (Fusion `ButtonText`,
+Breeze and Oxygen `WindowText`), so the grey of a finished MR sets both. Kate shows and hides
+every status bar widget with the status bar, so `MrButton::setVisible()` only records that wish
+and shows the button when there is also an MR.
 
 ## Conventions
 
